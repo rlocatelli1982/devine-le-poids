@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Devine le poids</title>
+<meta name="claude:search" content="Jeu de soirée : chaque convive devine en secret le poids d'une boîte mystère sur un seul téléphone qui passe de main en main, puis on révèle le vrai poids avec un compte à rebours ; le plus proche gagne la boîte. Classement avec les écarts, tirage au sort en cas d'égalité, résultats à partager. Ambiance réveillon : bleu nuit, or champagne et rose.">
+<meta name="theme-color" content="#14112b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Le poids">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,900&family=Outfit:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14112b;--bg2:#1f1a3f;--card:#251f4a;--line:#3a3268;--ink:#f6f1e6;--mute:#b9b2d6;--gold:#e8c26b;--gold2:#f7dea0;--pink:#ff6b9a;--green:#5fd49a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:radial-gradient(120% 60% at 50% 0%,#2a2160 0%,var(--bg) 60%) fixed,var(--bg);color:var(--ink);font:18px/1.45 Outfit,system-ui,sans-serif;min-height:100vh;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,.big{font-family:Fraunces,Georgia,serif;font-weight:900;line-height:1.05;margin:0}
+button,input{font:inherit;color:inherit}
+main{max-width:560px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.top svg{flex:none}
+.top h1{font-size:28px;color:var(--gold2)}
+.top small{display:block;color:var(--mute);font-size:14px}
+.title-btn{border:0;background:none;padding:0;text-align:left;cursor:pointer}
+.title-btn span{font-size:13px;color:var(--mute);text-decoration:underline}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:14px}
+.card h2{font-size:24px;margin-bottom:12px;color:var(--gold2)}
+label{display:block;font-weight:700;font-size:15px;color:var(--mute);margin:12px 0 6px}
+input.t{width:100%;background:#17132f;border:1.5px solid var(--line);border-radius:14px;padding:13px 14px;font-size:20px}
+input.t:focus{outline:2px solid var(--gold);border-color:transparent}
+.unit{display:flex;gap:10px;align-items:center}
+.unit input{flex:1}
+.unit b{font-size:20px;color:var(--gold2);min-width:28px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:0;border-radius:16px;padding:15px 18px;font-weight:700;font-size:18px;cursor:pointer;min-height:54px;background:#352d66;color:var(--ink)}
+.btn.gold{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#2a1d00}
+.btn.pink{background:var(--pink);color:#2b0613}
+.btn.ghost{background:none;border:1.5px solid var(--line);color:var(--mute);font-weight:500;font-size:16px;min-height:46px}
+.btn:disabled{opacity:.4;cursor:default}
+.mt{margin-top:12px}
+.muted{color:var(--mute)}
+.small{font-size:14px}
+.chips{display:flex;gap:8px}
+.chip{white-space:nowrap;border:1.5px solid var(--line);background:none;border-radius:999px;padding:7px 16px;font-weight:700;cursor:pointer}
+.chip.on{background:var(--gold);border-color:var(--gold);color:#2a1d00}
+.gl{list-style:none;margin:0;padding:0}
+.gl li{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.gl li:first-child{border-top:0}
+.gl .n{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gl .v{color:var(--mute);letter-spacing:.15em}
+.ib{border:0;background:#352d66;border-radius:10px;width:38px;height:38px;cursor:pointer;flex:none}
+.count{display:inline-grid;place-items:center;min-width:30px;height:30px;border-radius:15px;background:var(--gold);color:#2a1d00;font-weight:700;font-size:16px;padding:0 8px;margin-left:6px;vertical-align:3px;font-family:Outfit,sans-serif}
+/* Écrans plein cadre */
+.full{position:fixed;inset:0;background:var(--bg);z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 22px calc(24px + env(safe-area-inset-bottom))}
+.full.on{display:flex}
+.full h2{font-size:34px;color:var(--gold2);margin:14px 0 10px}
+.full p{max-width:340px}
+.full .btn{max-width:360px;margin-top:22px}
+.cd{font:900 140px/1 Fraunces,serif;color:var(--gold2);animation:pop .9s ease-out}
+@keyframes pop{0%{transform:scale(.4);opacity:0}30%{transform:scale(1.1);opacity:1}100%{transform:scale(1);opacity:1}}
+.weight{font:900 clamp(40px,14vw,64px)/1 Fraunces,serif;white-space:nowrap;color:var(--gold2);font-variant-numeric:tabular-nums}
+/* Résultats */
+.res-w{text-align:center;padding:22px 18px}
+.res-w .lbl{color:var(--mute);font-size:15px;text-transform:uppercase;letter-spacing:.08em}
+.winner{background:linear-gradient(160deg,#3a2c12,#251f4a 70%);border-color:#6b5524;text-align:center}
+.winner .crown{font-size:44px;line-height:1}
+.winner .nm{font:900 40px/1.05 Fraunces,serif;color:var(--gold2);margin:6px 0;overflow-wrap:anywhere}
+.rk{list-style:none;margin:0;padding:0}
+.rk li{display:flex;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+.rk li:first-child{border-top:0}
+.rk .p{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:#352d66}
+.rk .p1{background:var(--gold);color:#2a1d00}
+.rk .x{flex:1}
+.rk .x b{display:block;overflow-wrap:anywhere}
+.rk .d{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rk .d small{display:block;color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:12px;opacity:0;transition:.25s;z-index:40;font-weight:500;max-width:90vw;text-align:center;pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+canvas#conf{position:fixed;inset:0;pointer-events:none;z-index:30}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div class="full" id="full"></div>
+<div class="toast" id="toast"></div>
+<canvas id="conf" width="0" height="0"></canvas>
+<script>
+const K='devine-le-poids-v1';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fresh=()=>({title:'La boîte du Nouvel An',unit:'kg',g:[],real:null,draw:null});
+let S;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
+if(!S||!Array.isArray(S.g))S={...fresh(),past:[]};
+S.past=S.past||[];
+const save=()=>localStorage.setItem(K,JSON.stringify(S));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+/* Poids : tout est stocké en grammes */
+function parseW(txt,unit){
+  let s=String(txt).trim().toLowerCase().replace(/\s/g,'');let u=unit;
+  if(s.endsWith('kg')){u='kg';s=s.slice(0,-2)}else if(s.endsWith('g')){u='g';s=s.slice(0,-1)}
+  s=s.replace(',','.');if(!/^\d*\.?\d+$/.test(s))return null;
+  const n=parseFloat(s);if(!(n>0))return null;
+  return Math.round(u==='kg'?n*1000:n);
+}
+const nf=(n,d)=>n.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmtW=(g,unit=S.unit)=>unit==='kg'?nf(g/1000,3)+' kg':nf(g,0)+' g';
+const fmtD=g=>g<1000?nf(g,0)+' g':nf(g/1000,g%1000?3:0).replace(/0+$/,'').replace(/,$/,'')+' kg';
+
+/* Classement : le plus proche gagne, au-dessus ou en dessous */
+function ranking(){
+  const r=S.g.map(x=>({...x,diff:x.v-S.real,abs:Math.abs(x.v-S.real)})).sort((a,b)=>a.abs-b.abs);
+  r.forEach((x,i)=>x.place=i&&r[i-1].abs===x.abs?r[i-1].place:i+1);
+  // Après un tirage au sort, le gagnant passe 1er et les autres ex aequo 2es
+  const top=r.filter(x=>x.place===1);
+  if(S.draw&&top.length>1&&top.some(x=>x.id===S.draw)){top.forEach(x=>{if(x.id!==S.draw)x.place=2});r.sort((a,b)=>a.place-b.place||a.abs-b.abs)}
+  return r;
+}
+const winners=r=>r.filter(x=>x.place===1);
+
+/* ---------- Écran principal ---------- */
+function render(){
+  const a=$('app');
+  const head=`<div class="top"><svg width="46" height="46" viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="24" width="44" height="32" rx="4" fill="#e8c26b"/><rect x="6" y="16" width="52" height="11" rx="3" fill="#f7dea0"/><rect x="29" y="16" width="6" height="40" fill="#ff6b9a"/><path d="M32 16c-4-9-14-10-14-4 0 4 8 4 14 4zm0 0c4-9 14-10 14-4 0 4-8 4-14 4z" fill="#ff6b9a"/></svg>
+    <div><h1>Devine le poids</h1>${S.real==null?`<button class="title-btn" onclick="renameBox()"><small>${esc(S.title)} <span>modifier</span></small></button>`:`<small>${esc(S.title)}</small>`}</div></div>`;
+  if(S.real!=null){a.innerHTML=head+results();return}
+  const n=S.g.length;
+  a.innerHTML=head+`<div class="card"><h2>À toi de jouer !</h2>
+    <label for="f-name">Ton prénom</label><input class="t" id="f-name" autocomplete="off" autocapitalize="words" enterkeyhint="next">
+    <label for="f-val">Ton estimation</label><div class="unit"><input class="t" id="f-val" inputmode="decimal" autocomplete="off" placeholder="${S.unit==='kg'?'ex. 2,35':'ex. 2350'}" enterkeyhint="done"><b>${S.unit}</b></div>
+    <button class="btn gold mt" id="f-ok">🤫 Valider en secret</button>
+    <p class="muted small" style="margin:10px 0 0;text-align:center">Personne ne verra ton estimation avant la révélation.</p></div>
+  <div class="card"><h2>Ont déjà parié<span class="count">${n}</span></h2>
+    ${n?`<ul class="gl">${S.g.map(x=>`<li><span class="n">${esc(x.name)}</span><span class="v" aria-label="estimation cachée">••••</span><button class="ib" onclick="editG('${x.id}')" aria-label="Modifier l'estimation de ${esc(x.name)}">✎</button><button class="ib" onclick="delG('${x.id}')" aria-label="Retirer ${esc(x.name)}">✕</button></li>`).join('')}</ul>`:'<p class="muted" style="margin:0">Personne pour l\'instant. Passe le téléphone au premier convive !</p>'}
+  </div>
+  <button class="btn pink" onclick="askReal()" ${n<2?'disabled':''}>⚖️ Révéler le vrai poids</button>
+  ${n<2?'<p class="muted small" style="text-align:center">Il faut au moins 2 estimations.</p>':''}
+  <div class="card mt"><label style="margin-top:0">Les estimations se donnent en</label><div class="chips"><button class="chip${S.unit==='kg'?' on':''}" onclick="setUnit('kg')">kilos (kg)</button><button class="chip${S.unit==='g'?' on':''}" onclick="setUnit('g')">grammes (g)</button></div></div>`;
+  $('f-name').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('f-val').focus()}};
+  $('f-val').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addG()}};
+  $('f-ok').onclick=addG;
+}
+function addG(){
+  const name=$('f-name').value.trim().replace(/\s+/g,' ');const v=parseW($('f-val').value,S.unit);
+  if(!name){toast('Indique ton prénom');$('f-name').focus();return}
+  if(S.g.some(x=>x.name.toLowerCase()===name.toLowerCase())){toast(name+' a déjà parié');return}
+  if(v==null){toast(S.unit==='kg'?'Indique un poids, par ex. 2,35':'Indique un poids, par ex. 2350');$('f-val').focus();return}
+  S.g.push({id:uid(),name,v});save();
+  document.activeElement?.blur();
+  showFull(`<div style="font-size:64px">🤫</div><h2>C'est noté, ${esc(name)}&nbsp;!</h2><p class="muted">Ton estimation est cachée.<br>Passe le téléphone au convive suivant.</p><button class="btn gold" onclick="hideFull();render();$('f-name').focus()">Au suivant</button>`);
+}
+function editG(id){const x=S.g.find(y=>y.id===id);
+  if(!confirm('Seul(e) '+x.name+' doit regarder l\'écran. On continue ?'))return;
+  const t=prompt(x.name+', ta nouvelle estimation ('+S.unit+') — l\'ancienne : '+fmtW(x.v));if(t===null)return;
+  const v=parseW(t,S.unit);if(v==null){toast('Poids non reconnu');return}x.v=v;save();render();toast('Estimation modifiée')}
+function delG(id){const x=S.g.find(y=>y.id===id);if(!confirm('Retirer '+x.name+' du jeu ?'))return;S.g=S.g.filter(y=>y.id!==id);save();render()}
+function setUnit(u){S.unit=u;save();render()}
+function renameBox(){const t=prompt('Ce qu\'on fait deviner',S.title);if(t&&t.trim()){S.title=t.trim();save();render()}}
+
+/* ---------- Révélation ---------- */
+function askReal(){
+  showFull(`<div style="font-size:56px">⚖️</div><h2>Le vrai poids</h2><p class="muted">Pèse la boîte, puis entre le poids exact.</p>
+    <div class="unit" style="width:100%;max-width:360px;margin-top:10px"><input class="t" id="r-val" inputmode="decimal" placeholder="${S.unit==='kg'?'ex. 2,35':'ex. 2350'}" style="text-align:center;font-size:28px"><b>${S.unit}</b></div>
+    <button class="btn pink" id="r-ok">🥁 Révéler !</button><button class="btn ghost" onclick="hideFull()" style="margin-top:10px">Pas encore</button>`);
+  setTimeout(()=>$('r-val')?.focus(),50);
+  const go=()=>{const v=parseW($('r-val').value,S.unit);if(v==null){toast('Indique le poids de la boîte');return}document.activeElement?.blur();reveal(v)};
+  $('r-ok').onclick=go;$('r-val').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}};
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function reveal(v){
+  const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(!calm){for(const n of[3,2,1]){showFull(`<p class="muted" style="margin:0 0 10px">Et le vrai poids est…</p><div class="cd">${n}</div>`);await sleep(900)}
+    showFull(`<div class="weight" id="w-n">${fmtW(0)}</div>`);
+    const t0=performance.now(),dur=2200;await new Promise(res=>{(function f(t){const k=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-k,3);$('w-n').textContent=fmtW(Math.round(v*e));k<1?requestAnimationFrame(f):res()})(performance.now())});
+    await sleep(900)}
+  S.real=v;S.draw=null;save();hideFull();render();window.scrollTo(0,0);confetti();
+}
+
+/* ---------- Résultats ---------- */
+function results(){
+  const r=ranking(),w=winners(r),tie=r.filter(x=>x.place===1).length>1&&!S.draw;
+  const sign=d=>d===0?'pile !':(d>0?'+':'−')+fmtD(Math.abs(d));
+  let h=`<div class="card res-w"><div class="lbl">Le vrai poids</div><div class="weight" style="margin-top:6px">${fmtW(S.real)}</div></div>`;
+  h+=`<div class="card winner"><div class="crown">${tie?'⚖️':'🏆'}</div>`+(tie
+    ?`<div class="nm">Égalité parfaite !</div><p style="margin:0 0 14px">${esc(w.map(x=>x.name).join(' et '))} sont à ${fmtD(w[0].abs)} près.</p><button class="btn gold" onclick="drawLots()">🎲 Tirage au sort</button>`
+    :`<div class="nm">${esc(w[0].name)}</div><p style="margin:0">${w[0].abs===0?'a trouvé le poids exact !':'a deviné '+fmtW(w[0].v)+', à '+fmtD(w[0].abs)+' près'}</p><p class="muted" style="margin:10px 0 0">et remporte « ${esc(S.title)} » avec tout son contenu 🎁</p>${S.draw?'<p class="muted small" style="margin:8px 0 0">(désigné par tirage au sort)</p>':''}`)+`</div>`;
+  h+=`<div class="card"><h2>Le classement</h2><ul class="rk">${r.map(x=>`<li><span class="p${x.place===1?' p1':''}">${x.place}</span><span class="x"><b>${esc(x.name)}</b><span class="muted small">${fmtW(x.v)}</span></span><span class="d">${sign(x.diff)}<small>${x.diff===0?'':x.diff>0?'trop lourd':'trop léger'}</small></span></li>`).join('')}</ul></div>`;
+  h+=`<button class="btn gold" onclick="shareRes()">📤 Partager les résultats</button>
+    <button class="btn ghost mt" onclick="newGame()">Nouvelle partie</button>
+    <button class="btn ghost mt" onclick="undoReveal()">Corriger le vrai poids</button>`;
+  return h;
+}
+function drawLots(){S.draw=null;const w=ranking().filter(x=>x.place===1);
+  let i=0;const names=w.map(x=>x.name);showFull(`<div style="font-size:56px">🎲</div><h2 id="dr">${esc(names[0])}</h2>`);
+  const t0=Date.now(),pick=w[Math.floor(Math.random()*w.length)];
+  const tick=()=>{i=(i+1)%names.length;$('dr').textContent=names[i];if(Date.now()-t0<2200)setTimeout(tick,90+ (Date.now()-t0)/12);else{$('dr').textContent=pick.name;setTimeout(()=>{S.draw=pick.id;save();hideFull();render();confetti()},900)}};tick()}
+function resText(){const r=ranking(),w=winners(r);const tie=r.filter(x=>x.place===1).length>1&&!S.draw;
+  const L=[`🎁 Devine le poids : ${S.title}`,`⚖️ Vrai poids : ${fmtW(S.real)}`];
+  L.push(tie?`🏆 Égalité parfaite entre ${w.map(x=>x.name).join(' et ')} !`:`🏆 ${w[0].name} gagne avec ${fmtW(w[0].v)} (${w[0].abs===0?'pile le bon poids !':'à '+fmtD(w[0].abs)+' près'})${S.draw?' après tirage au sort':''}`);
+  L.push('','Le classement :');r.forEach(x=>L.push(`${x.place}. ${x.name} – ${fmtW(x.v)} (${x.diff===0?'pile':(x.diff>0?'+':'−')+fmtD(Math.abs(x.diff))})`));
+  return L.join('\n')}
+async function shareRes(){const text=resText();
+  if(navigator.share){try{await navigator.share({title:'Devine le poids',text});return}catch(e){if(e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(text);toast('Résultats copiés : colle-les dans un message')}catch(e){showFull(`<h2>Résultats</h2><textarea style="width:100%;max-width:360px;height:220px;background:#17132f;color:inherit;border-radius:12px;padding:10px">${esc(text)}</textarea><button class="btn" onclick="hideFull()">Fermer</button>`)}}
+function newGame(){if(!confirm('Commencer une nouvelle partie ? Celle-ci sera effacée de l\'écran.'))return;
+  S.past.push({title:S.title,unit:S.unit,g:S.g,real:S.real,draw:S.draw,date:new Date().toISOString().slice(0,10)});
+  const unit=S.unit;Object.assign(S,fresh(),{unit});save();render()}
+function undoReveal(){if(!confirm('Revenir avant la révélation pour corriger le vrai poids ? Les estimations sont gardées.'))return;S.real=null;S.draw=null;save();askReal();render()}
+
+/* ---------- Divers ---------- */
+function showFull(h){$('full').innerHTML=h;$('full').classList.add('on')}
+function hideFull(){$('full').classList.remove('on')}
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
+function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const c=$('conf'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;
+  const cols=['#e8c26b','#f7dea0','#ff6b9a','#5fd49a','#ffffff'];const ps=Array.from({length:160},()=>({x:Math.random()*c.width,y:-20-Math.random()*c.height*.6,v:2+Math.random()*3,a:Math.random()*6,s:5+Math.random()*7,c:cols[Math.random()*5|0]}));
+  let f=0;(function tick(){x.clearRect(0,0,c.width,c.height);ps.forEach(p=>{p.y+=p.v;p.a+=.1;x.save();x.translate(p.x+Math.sin(p.a)*8,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore()});if(++f<260)requestAnimationFrame(tick);else x.clearRect(0,0,c.width,c.height)})()}
+render();
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+</body>
+</html>

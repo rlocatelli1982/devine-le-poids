@@ -188,13 +188,14 @@ function confirmShow(){
 function startShow(){
   const ids=S.g.map(x=>x.id);
   for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
-  S.stage='show';S.order=ids;S.shown=0;save();render();window.scrollTo(0,0);
+  S.stage='show';S.order=ids;S.shown=0;S.bulk=false;save();render();window.scrollTo(0,0);
 }
 function showPage(){
   const list=S.order.map(id=>S.g.find(x=>x.id===id)).filter(Boolean);
   const N=list.length,k=Math.min(S.shown,N),seen=list.slice(0,k),last=seen[k-1];
   let h='';
   if(!k)h+=`<div class="card spot"><div style="font-size:56px">🥁</div><h2 style="margin:10px 0 6px">Les estimations</h2><p class="muted" style="margin:0">On les découvre une par une, dans le désordre.<br>Qui sera le plus proche ?</p></div>`;
+  else if(S.bulk&&k===N)h+=`<div class="card spot"><div style="font-size:48px">👀</div><h2 style="margin:8px 0 4px">Toutes les estimations</h2><p class="muted" style="margin:0">${N} convives ont parié.</p></div>`;
   else h+=`<div class="card spot"><div class="who pop" id="sp-who">${esc(last.name)}</div><div class="weight pop">${fmtW(last.v)}</div><div class="num">${k} / ${N}</div></div>`;
   if(k<N)h+=`<button class="btn gold" onclick="nextShow()">${k?'Estimation suivante':'Dévoiler la première'} 👀</button>`;
   else h+=`<div class="card" style="text-align:center"><p style="margin:0">Tout le monde est dévoilé !</p><p class="muted small" style="margin:6px 0 0">Le plus léger : <b>${esc(min(seen).name)}</b> (${fmtW(min(seen).v)}) · le plus lourd : <b>${esc(max(seen).name)}</b> (${fmtW(max(seen).v)})</p></div><button class="btn pink" onclick="askReal()">⚖️ Peser la boîte</button>`;
@@ -202,7 +203,7 @@ function showPage(){
     const lo=min(seen).v,hi=max(seen).v;
     h+=`<div class="card mt"><h2>Du plus léger au plus lourd</h2><ul class="bars">${[...seen].sort((a,b)=>a.v-b.v).map(x=>`<li class="${x===last&&k<N?'new':''}"><div class="l"><span>${esc(x.name)}</span><span>${fmtW(x.v)}</span></div><div class="bar"><i style="width:${hi===lo?100:Math.round(12+88*(x.v-lo)/(hi-lo))}%"></i></div></li>`).join('')}</ul></div>`;
   }
-  if(k<N)h+=`<button class="btn ghost mt" onclick="S.shown=${N};save();render()">Tout dévoiler</button>`;
+  if(k<N)h+=`<button class="btn ghost mt" onclick="S.shown=${N};S.bulk=true;save();render()">Tout dévoiler</button>`;
   h+=`<button class="btn ghost mt" onclick="backToBets()">Retour aux paris</button>`;
   return h;
 }
@@ -257,7 +258,7 @@ async function shareRes(){const text=resText();
 function newGame(){if(!confirm('Commencer une nouvelle partie ? Celle-ci sera effacée de l\'écran.'))return;
   S.past.push({title:S.title,unit:S.unit,g:S.g,real:S.real,draw:S.draw,date:new Date().toISOString().slice(0,10)});
   const unit=S.unit;Object.assign(S,fresh(),{unit});save();render()}
-function undoReveal(){if(!confirm('Revenir avant la révélation pour corriger le vrai poids ? Les estimations sont gardées.'))return;S.real=null;S.draw=null;S.stage='show';S.order=S.g.map(x=>x.id);S.shown=S.g.length;save();render();askReal()}
+function undoReveal(){if(!confirm('Revenir avant la révélation pour corriger le vrai poids ? Les estimations sont gardées.'))return;S.real=null;S.draw=null;S.stage='show';S.order=S.g.map(x=>x.id);S.shown=S.g.length;S.bulk=true;save();render();askReal()}
 
 /* ---------- Divers ---------- */
 function showFull(h){$('full').innerHTML=h;$('full').classList.add('on')}

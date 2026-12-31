@@ -64,6 +64,18 @@ input.t:focus{outline:2px solid var(--gold);border-color:transparent}
 .cd{font:900 140px/1 Fraunces,serif;color:var(--gold2);animation:pop .9s ease-out}
 @keyframes pop{0%{transform:scale(.4);opacity:0}30%{transform:scale(1.1);opacity:1}100%{transform:scale(1);opacity:1}}
 .weight{font:900 clamp(40px,14vw,64px)/1 Fraunces,serif;white-space:nowrap;color:var(--gold2);font-variant-numeric:tabular-nums}
+.spot{text-align:center;padding:26px 18px}
+.spot .who{font:900 clamp(30px,10vw,42px)/1.05 Fraunces,serif;overflow-wrap:anywhere;margin-bottom:10px}
+.spot .num{color:var(--mute);font-size:14px;margin-top:12px}
+.pop{animation:pop .7s ease-out}
+.bars{list-style:none;margin:0;padding:0}
+.bars li{padding:8px 0;border-top:1px solid var(--line)}
+.bars li:first-child{border-top:0}
+.bars .l{display:flex;justify-content:space-between;gap:10px;font-weight:700}
+.bars .l span:last-child{font-variant-numeric:tabular-nums;color:var(--gold2)}
+.bars .bar{height:10px;border-radius:5px;background:#352d66;margin-top:6px;overflow:hidden}
+.bars .bar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--pink),var(--gold))}
+.bars li.new .l{color:var(--gold2)}
 /* Résultats */
 .res-w{text-align:center;padding:22px 18px}
 .res-w .lbl{color:var(--mute);font-size:15px;text-transform:uppercase;letter-spacing:.08em}
@@ -93,7 +105,7 @@ canvas#conf{position:fixed;inset:0;pointer-events:none;z-index:30}
 const K='devine-le-poids-v1';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fresh=()=>({title:'La boîte du Nouvel An',unit:'kg',g:[],real:null,draw:null});
+const fresh=()=>({title:'La boîte du Nouvel An',unit:'kg',g:[],real:null,draw:null,stage:null,order:[],shown:0});
 let S;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
 if(!S||!Array.isArray(S.g))S={...fresh(),past:[]};
 S.past=S.past||[];
@@ -129,6 +141,7 @@ function render(){
   const head=`<div class="top"><svg width="46" height="46" viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="24" width="44" height="32" rx="4" fill="#e8c26b"/><rect x="6" y="16" width="52" height="11" rx="3" fill="#f7dea0"/><rect x="29" y="16" width="6" height="40" fill="#ff6b9a"/><path d="M32 16c-4-9-14-10-14-4 0 4 8 4 14 4zm0 0c4-9 14-10 14-4 0 4-8 4-14 4z" fill="#ff6b9a"/></svg>
     <div><h1>Devine le poids</h1>${S.real==null?`<button class="title-btn" onclick="renameBox()"><small>${esc(S.title)} <span>modifier</span></small></button>`:`<small>${esc(S.title)}</small>`}</div></div>`;
   if(S.real!=null){a.innerHTML=head+results();return}
+  if(S.stage==='show'){a.innerHTML=head+showPage();return}
   const n=S.g.length;
   a.innerHTML=head+`<div class="card"><h2>À toi de jouer !</h2>
     <label for="f-name">Ton prénom</label><input class="t" id="f-name" autocomplete="off" autocapitalize="words" enterkeyhint="next">
@@ -138,7 +151,7 @@ function render(){
   <div class="card"><h2>Ont déjà parié<span class="count">${n}</span></h2>
     ${n?`<ul class="gl">${S.g.map(x=>`<li><span class="n">${esc(x.name)}</span><span class="v" aria-label="estimation cachée">••••</span><button class="ib" onclick="editG('${x.id}')" aria-label="Modifier l'estimation de ${esc(x.name)}">✎</button><button class="ib" onclick="delG('${x.id}')" aria-label="Retirer ${esc(x.name)}">✕</button></li>`).join('')}</ul>`:'<p class="muted" style="margin:0">Personne pour l\'instant. Passe le téléphone au premier convive !</p>'}
   </div>
-  <button class="btn pink" onclick="askReal()" ${n<2?'disabled':''}>⚖️ Révéler le vrai poids</button>
+  <button class="btn pink" onclick="confirmShow()" ${n<2?'disabled':''}>🥁 Dévoiler les estimations</button>
   ${n<2?'<p class="muted small" style="text-align:center">Il faut au moins 2 estimations.</p>':''}
   <div class="card mt"><label style="margin-top:0">Les estimations se donnent en</label><div class="chips"><button class="chip${S.unit==='kg'?' on':''}" onclick="setUnit('kg')">kilos (kg)</button><button class="chip${S.unit==='g'?' on':''}" onclick="setUnit('g')">grammes (g)</button></div></div>`;
   $('f-name').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('f-val').focus()}};
@@ -162,6 +175,40 @@ function delG(id){const x=S.g.find(y=>y.id===id);if(!confirm('Retirer '+x.name+'
 function setUnit(u){S.unit=u;save();render()}
 function renameBox(){const t=prompt('Ce qu\'on fait deviner',S.title);if(t&&t.trim()){S.title=t.trim();save();render()}}
 
+
+/* ---------- Suspense : les estimations dévoilées une par une ---------- */
+function confirmShow(){
+  const n=S.g.length;
+  showFull(`<div style="font-size:56px">✋</div><h2>Tout le monde a parié&nbsp;?</h2>
+    <p class="muted" style="margin:0 0 12px">${n} estimation${n>1?'s':''} : ${esc(S.g.map(x=>x.name).join(', ').replace(/, ([^,]*)$/,' et $1'))}.</p>
+    <p style="margin:0">Vérifie que personne n'a été oublié&nbsp;: une fois les estimations dévoilées, il sera trop tard pour parier.</p>
+    <button class="btn pink" id="c-ok">Oui, on dévoile ! 🥁</button><button class="btn ghost" onclick="hideFull()" style="margin-top:10px">Non, il en manque</button>`);
+  $('c-ok').onclick=()=>{hideFull();startShow()};
+}
+function startShow(){
+  const ids=S.g.map(x=>x.id);
+  for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
+  S.stage='show';S.order=ids;S.shown=0;save();render();window.scrollTo(0,0);
+}
+function showPage(){
+  const list=S.order.map(id=>S.g.find(x=>x.id===id)).filter(Boolean);
+  const N=list.length,k=Math.min(S.shown,N),seen=list.slice(0,k),last=seen[k-1];
+  let h='';
+  if(!k)h+=`<div class="card spot"><div style="font-size:56px">🥁</div><h2 style="margin:10px 0 6px">Les estimations</h2><p class="muted" style="margin:0">On les découvre une par une, dans le désordre.<br>Qui sera le plus proche ?</p></div>`;
+  else h+=`<div class="card spot"><div class="who pop" id="sp-who">${esc(last.name)}</div><div class="weight pop">${fmtW(last.v)}</div><div class="num">${k} / ${N}</div></div>`;
+  if(k<N)h+=`<button class="btn gold" onclick="nextShow()">${k?'Estimation suivante':'Dévoiler la première'} 👀</button>`;
+  else h+=`<div class="card" style="text-align:center"><p style="margin:0">Tout le monde est dévoilé !</p><p class="muted small" style="margin:6px 0 0">Le plus léger : <b>${esc(min(seen).name)}</b> (${fmtW(min(seen).v)}) · le plus lourd : <b>${esc(max(seen).name)}</b> (${fmtW(max(seen).v)})</p></div><button class="btn pink" onclick="askReal()">⚖️ Peser la boîte</button>`;
+  if(k){
+    const lo=min(seen).v,hi=max(seen).v;
+    h+=`<div class="card mt"><h2>Du plus léger au plus lourd</h2><ul class="bars">${[...seen].sort((a,b)=>a.v-b.v).map(x=>`<li class="${x===last&&k<N?'new':''}"><div class="l"><span>${esc(x.name)}</span><span>${fmtW(x.v)}</span></div><div class="bar"><i style="width:${hi===lo?100:Math.round(12+88*(x.v-lo)/(hi-lo))}%"></i></div></li>`).join('')}</ul></div>`;
+  }
+  if(k<N)h+=`<button class="btn ghost mt" onclick="S.shown=${N};save();render()">Tout dévoiler</button>`;
+  h+=`<button class="btn ghost mt" onclick="backToBets()">Retour aux paris</button>`;
+  return h;
+}
+const min=a=>a.reduce((m,x)=>x.v<m.v?x:m),max=a=>a.reduce((m,x)=>x.v>m.v?x:m);
+function backToBets(){if(S.shown>0&&!confirm('Des estimations ont déjà été montrées : un retardataire pourrait en profiter. Revenir aux paris quand même ?'))return;S.stage=null;save();render()}
+function nextShow(){S.shown++;save();render();window.scrollTo({top:0,behavior:'smooth'})}
 /* ---------- Révélation ---------- */
 function askReal(){
   showFull(`<div style="font-size:56px">⚖️</div><h2>Le vrai poids</h2><p class="muted">Pèse la boîte, puis entre le poids exact.</p>
@@ -178,7 +225,7 @@ async function reveal(v){
     showFull(`<div class="weight" id="w-n">${fmtW(0)}</div>`);
     const t0=performance.now(),dur=2200;await new Promise(res=>{(function f(t){const k=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-k,3);$('w-n').textContent=fmtW(Math.round(v*e));k<1?requestAnimationFrame(f):res()})(performance.now())});
     await sleep(900)}
-  S.real=v;S.draw=null;save();hideFull();render();window.scrollTo(0,0);confetti();
+  S.real=v;S.draw=null;S.stage=null;save();hideFull();render();window.scrollTo(0,0);confetti();
 }
 
 /* ---------- Résultats ---------- */
@@ -210,7 +257,7 @@ async function shareRes(){const text=resText();
 function newGame(){if(!confirm('Commencer une nouvelle partie ? Celle-ci sera effacée de l\'écran.'))return;
   S.past.push({title:S.title,unit:S.unit,g:S.g,real:S.real,draw:S.draw,date:new Date().toISOString().slice(0,10)});
   const unit=S.unit;Object.assign(S,fresh(),{unit});save();render()}
-function undoReveal(){if(!confirm('Revenir avant la révélation pour corriger le vrai poids ? Les estimations sont gardées.'))return;S.real=null;S.draw=null;save();askReal();render()}
+function undoReveal(){if(!confirm('Revenir avant la révélation pour corriger le vrai poids ? Les estimations sont gardées.'))return;S.real=null;S.draw=null;S.stage='show';S.order=S.g.map(x=>x.id);S.shown=S.g.length;save();render();askReal()}
 
 /* ---------- Divers ---------- */
 function showFull(h){$('full').innerHTML=h;$('full').classList.add('on')}
